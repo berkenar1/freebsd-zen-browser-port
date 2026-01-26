@@ -151,11 +151,12 @@ MOZ_OPTIONS+=		--with-system-sqlite \
 			--enable-pipewire \
 			--enable-jemalloc \
 			--disable-lto \
-			--without-wasm-sandboxed-libraries  \
-                        --with-wasi-sysroot=${WASI_SYSROOT}
+			--without-wasm-sandboxed-libraries \
+			--with-wasi-sysroot=${WASI_SYSROOT} \
+			--enable-application=browser \
+			--enable-official-branding
 
-
-CONFIGURE_ENV+=         WASI_SYSROOT=${WASI_SYSROOT}
+CONFIGURE_ENV+=         WASI_SYSROOT=${WASI_SYSROOT} 
 
 
 CONFIGURE_ARGS+=	--with-system-sqlite \
@@ -173,24 +174,6 @@ MAKE_JOBS=		2
 ZEN_ICON=		${PORTNAME}.png
 ZEN_ICON_SRC=		${PREFIX}/lib/${PORTNAME}/browser/chrome/icons/default/default48.png
 
-# ============================================================================
-# BUILD TARGETS
-# ============================================================================
-#post-extract:
-#	@${FIND} ${WRKSRC} -name "Cargo.toml" -exec ${SED} -i '' \
-		-e 's/edition\.workspace = true/edition = "2021"/g' \
-		-e 's/version\.workspace = true/version = "0.1.0"/g' \
-		-e 's/authors\.workspace = true/authors = ["Mozilla"]/g' \
-		-e 's/license\.workspace = true/license = "MPL-2.0"/g' \
-		-e 's/homepage\.workspace = true/homepage = "https:\/\/www.mozilla.org"/g' \
-		-e 's/repository\.workspace = true/repository = "https:\/\/github.com\/mozilla\/gecko-dev"/g' \
-		-e 's/description\.workspace = true/description = "Mozilla Firefox"/g' \
-		-e 's/keywords\.workspace = true/keywords = ["mozilla", "firefox", "browser"]/g' \
-		-e 's/categories\.workspace = true/categories = ["web-browsers"]/g' \
-		-e 's/rust-version\.workspace = true/rust-version = "1.70"/g' \
-		{} \;
-#
-#
 
 
 post-extract:
@@ -214,15 +197,11 @@ LDFLAGS+=      -L${LOCALBASE}/lib
 do-configure:
 
 
-cd ${WRKSRC} && \
-	${ECHO} "ac_add_options --without-wasm-sandboxed-libraries" > .mozconfig && \
-	${ECHO} "ac_add_options --with-wasi-sysroot=${WASI_SYSROOT}" >> .mozconfig && \
-	${SETENV} ${CONFIGURE_ENV} ${MAKE_ENV} \
-	./mach configure
+${SETENV} ${CONFIGURE_ENV} ${MAKE_ENV} sh ${FILESDIR}/port_do_configure.sh ${WRKSRC} ${MOZ_OPTIONS} ${CONFIGURE_ARGS}
 
 
 do-build:
-	cd ${WRKSRC} && ${SETENV} ${MAKE_ENV} ./mach build
+	${SETENV} ${MAKE_ENV} sh ${FILESDIR}/port_do_build.sh ${WRKSRC}
 
 post-patch:
 	@${ECHO_MSG} "===> Applying FreeBSD patches"
@@ -232,6 +211,10 @@ post-patch:
 			${PATCH} -d ${WRKSRC} -p0 < $$p || exit 1; \
 		fi; \
 	done
+	@${ECHO_MSG} "===> Running workspace package fixer"
+	@${PYTHON_CMD} ${FILESDIR}/fix_workspace_package.py ${WRKSRC} || ${TRUE}
+	@${ECHO_MSG} "===> Fixing .workspace keys in crate manifests"
+	@${PYTHON_CMD} ${FILESDIR}/fix_workspace_fields.py ${WRKSRC} || ${TRUE}
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PREFIX}/lib/${PORTNAME}
