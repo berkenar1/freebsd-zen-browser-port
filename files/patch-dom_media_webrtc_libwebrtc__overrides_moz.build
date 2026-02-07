@@ -1,0 +1,11 @@
+--- dom/media/webrtc/libwebrtc_overrides/moz.build.orig	2026-02-07 00:00:00.000000000 +0000
++++ dom/media/webrtc/libwebrtc_overrides/moz.build	2026-02-07 00:00:00.000000000 +0000
+@@ -49,7 +49,7 @@
+     "call/call_basic_stats.cc",
+ ]
+ 
+-if CONFIG["OS_TARGET"] == "OpenBSD":
++if CONFIG["OS_TARGET"] in ("OpenBSD", "FreeBSD"):
+     CXXFLAGS += CONFIG["MOZ_X11_CFLAGS"]
+     UNIFIED_SOURCES += [
+         "modules/desktop_capture/linux/x11/x_error_trap.cc",

@@ -1,0 +1,11 @@
+--- third_party/libwebrtc/BUILD.gn.orig	2025-02-05 13:02:40.597621000 +0100
++++ third_party/libwebrtc/BUILD.gn
+@@ -256,7 +256,7 @@
+       target_gen_dir,
+     ]
+   }
+-  if (is_posix || is_fuchsia) {
++  if (is_posix || is_fuchsia || is_bsd) {
+     defines += [ "WEBRTC_POSIX" ]
+   }
+   if (is_ios) {

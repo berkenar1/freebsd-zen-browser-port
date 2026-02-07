@@ -1,236 +1,159 @@
-# ============================================================================
-# BASIC PORT IDENTIFICATION (strict order required)
-# ============================================================================
-PORTNAME=		zen-browser
-PORTVERSION=		1.17.15
-#DISTVERSIONPREFIX=
-DISTVERSION=		1.17.15b
-#DISTVERSIONSUFFIX=
-PORTREVISION=		1
-PORTEPOCH=		1
-CATEGORIES=		www wayland
+PORTNAME=       zen-browser
+DISTVERSION=    1.17.12b
+CATEGORIES=     www wayland
 
-# ============================================================================
-# DISTRIBUTION FILES (must come right after CATEGORIES)
-# ============================================================================
-MASTER_SITES=		https://github.com/zen-browser/desktop/releases/download/${DISTVERSION}/
-DISTFILES=		zen.source.tar.zst
+MASTER_SITES=   https://github.com/zen-browser/desktop/releases/download/${DISTVERSION}/
+DISTFILES=      zen.source.tar.zst
 
-# ============================================================================
-# MAINTAINER INFORMATION
-# ============================================================================
-MAINTAINER=		ports@FreeBSD.org
-COMMENT=		Zen Browser - Firefox-based privacy-focused browser
-WWW=			https://zen-browser.app
+MAINTAINER=     ports@FreeBSD.org
+COMMENT=        Zen Browser - Firefox-based privacy-focused browser
+WWW=            https://zen-browser.app
 
-# ============================================================================
-# LICENSE
-# ============================================================================
-LICENSE=		MPL20
-LICENSE_FILE=   ${WRKSRC}/LICENSE
+LICENSE=        MPL20
 
+BUILD_DEPENDS=  rust>=1.0:lang/rust \
+                nspr>=4.32:devel/nspr \
+                nss>=3.118:security/nss \
+                icu>=76.1:devel/icu \
+                libevent>=2.1.8:devel/libevent \
+                harfbuzz>=10.1.0:print/harfbuzz \
+                graphite2>=1.3.14:graphics/graphite2 \
+                png>=1.6.45:graphics/png \
+                dav1d>=1.0.0:multimedia/dav1d \
+                libvpx>=1.15.0:multimedia/libvpx \
+                ${PYTHON_PKGNAMEPREFIX}sqlite3>0:databases/py-sqlite3@${PY_FLAVOR} \
+                v4l_compat>0:multimedia/v4l_compat \
+                nasm:devel/nasm \
+                yasm:devel/yasm \
+                zip:archivers/zip \
+                ${LOCALBASE}/share/wasi-sysroot/lib/wasm32-wasi/libc++abi.a:devel/wasi-libcxx20 \
+                ${LOCALBASE}/share/wasi-sysroot/lib/wasm32-wasi/libc.a:devel/wasi-libc@20 \
+                wasi-compiler-rt20>0:devel/wasi-compiler-rt20
 
-LIB_DEPENS= 	libnspr4.so:devel/nspr \
-		libnss3.so:security/nss \
-		libgtk-3.so.0:x11-toolkits/gtk30 \
-		libcairo.so.2:graphics/cairo \
-		libpango-1.0.so.0:x11-toolkits/pango \
-		libwayland-client.so.0:graphics/wayland \
-		libfontconfig.so.1:x11-fonts/fontconfig \
-		libfreetype.so.6:print/freetype2 \
-		libharfbuzz.so.0:print/harfbuzz \
-		libdbus-1.so.3:devel/dbus \
-		libicu*.so:devel/icu \
-		libpng16.so.16:graphics/png \
-		libjpeg.so.*:graphics/jpeg-turbo \
-		libsqlite3.so:databases/sqlite3 \
-		libpipewire-0.3.so.0:audio/pipewire \
-		libzstd.so:archivers/zstd \
-                libdav1d.so:multimedia/dav1d \
-                libaom.so:multimedia/aom \
-                libjxl.so:graphics/jpeg-xl \
-                libsrtp.so:net/libsrtp \
-                libepoxy.so:graphics/libepoxy \
-                libcups.so:print/cups \
+USES=           tar:zst gmake python:3.11,build compiler:c17-lang \
+                desktop-file-utils gl gnome localbase:ldflags pkgconfig
 
+USE_GECKO=      gecko
+USE_MOZILLA=    -sqlite
+USE_GL=         gl
+USE_GNOME=      cairo gdkpixbuf2 gtk30
 
+WRKSRC=         ${WRKDIR}
+BUILD_WRKSRC=   ${WRKSRC}/obj-x86_64-unknown-freebsd15.0
 
+# The built binary is "firefox", not "zen-browser"
+MOZILLA=        firefox
+MOZILLA_BIN=    firefox-bin
+ELF_FEATURES=   +wxneeded:dist/bin/firefox +wxneeded:dist/bin/firefox-bin
 
-CARGO_CARGO_BIN=        ${HOME}/.cargo/bin/cargo
-CARGO_VENDOR_DIR=       ${WRKSRC}/cargo-crates
-CARGO_CARGOLOCK=        ${WRKSRC}/Cargo.lock
+# Persistent Rust build cache - shared across all Zen Browser builds
+CARGO_TARGET_DIR?=      ${HOME}/.cache/zen-browser-cargo
 
+# Only use sccache if it's actually installed
+.if exists(${LOCALBASE}/bin/sccache)
+SCCACHE_DIR?=           ${HOME}/.cache/zen-browser-sccache
+RUSTC_WRAPPER?=         ${LOCALBASE}/bin/sccache
+.endif
 
-.include "Makefile.crates"
+WASI_SYSROOT=   ${LOCALBASE}/share/wasi-sysroot
 
-LLVM_VERSION=	20
-# ============================================================================
-# DEPENDENCIES (must appear before USES)
-# ============================================================================
-BUILD_DEPENDS=	nspr>=4.32:devel/nspr \
-		nss>=3.118:security/nss \
-		icu>=76.1:devel/icu \
-		libevent>=2.1.8:devel/libevent \
-		harfbuzz>=10.1.0:print/harfbuzz \
-		graphite2>=1.3.14:graphics/graphite2 \
-		png>=1.6.45:graphics/png \
-		dav1d>=1.0.0:multimedia/dav1d \
-		libvpx>=1.15.0:multimedia/libvpx \
-		${PYTHON_PKGNAMEPREFIX}sqlite3>0:databases/py-sqlite3@${PY_FLAVOR} \
-		v4l_compat>0:multimedia/v4l_compat \
-		nasm:devel/nasm \
-		yasm:devel/yasm \
-		zip:archivers/zip \
-		alsa-lib>=1.2.14:audio/alsa-lib \
-		${LOCALBASE}/share/wasi-sysroot/lib/wasm32-wasi/libc++abi.a:devel/wasi-libcxx20 \
-		${LOCALBASE}/share/wasi-sysroot/lib/wasm32-wasi/libc.a:devel/wasi-libc@20 \
-		wasi-compiler-rt20>0:devel/wasi-compiler-rt20
+CONFIGURE_ENV+= RUSTC=${LOCALBASE}/bin/rustc \
+                CARGO=${LOCALBASE}/bin/cargo \
+                CARGO_TARGET_DIR=${CARGO_TARGET_DIR} \
+                WASI_SYSROOT=${WASI_SYSROOT} \
+                MOZCONFIG=${WRKSRC}/.mozconfig \
+                LDFLAGS="-lpthread ${LDFLAGS}" \
+                LIBS="-lpthread"
 
+.if exists(${LOCALBASE}/bin/sccache)
+CONFIGURE_ENV+= RUSTC_WRAPPER=${RUSTC_WRAPPER} \
+                SCCACHE_DIR=${SCCACHE_DIR}
+.endif
 
-# ============================================================================
-# BUILD FRAMEWORK
-# ============================================================================
+MAKE_ENV+=      RUSTC=${LOCALBASE}/bin/rustc \
+                CARGO=${LOCALBASE}/bin/cargo \
+                CARGO_TARGET_DIR=${CARGO_TARGET_DIR} \
+                RUSTUP_HOME=/nonexistent \
+                CARGO_HOME=/nonexistent \
+                MOZCONFIG=${WRKSRC}/.mozconfig \
+                LDFLAGS="-lpthread ${LDFLAGS}" \
+                LIBS="-lpthread" \
+                PATH=${LOCALBASE}/bin:${LOCALBASE}/sbin:/bin:/sbin:/usr/bin:/usr/sbin
 
-
-
-USES=		cargo \
-		tar:zst \
-		gmake \
-		python:3.11,build \
-		compiler:c++17-lang \
-		cmake:noninja \
-		pkgconfig \
-		localbase:ldflags \
-		gl \
-		gnome \
-		desktop-file-utils \
-		libtool \
-		xorg \
-		gettext
-
-USE_GL=		gl
-USE_GNOME=	cairo gtk30
-
-# ============================================================================
-# EXTRACTION & WORKING DIRECTORY
-# ============================================================================
-
-EXTRACT_CMD=		/usr/bin/bsdtar
-
-WRKSRC=			${WRKDIR}
-
-# ============================================================================
-# COMPILER & BUILD FLAGS
-# ============================================================================
-CPPFLAGS+=		-I${FILESDIR} \
-			-I${LOCALBASE}/include
-
-# ============================================================================
-# BUILD ENVIRONMENT & TOOLS
-# ============================================================================
-MAKE_ENV+=		PATH=${HOME}/.cargo/bin:${PATH}
-CONFIGURE_ENV+=		PATH=${HOME}/.cargo/bin:${PATH} \
-			BINDGEN_CFLAGS="-I${LOCALBASE}/include"
-
-CARGO=		${HOME}/.cargo/bin/cargo
-RUSTC=		${HOME}/.cargo/bin/rustc
-
-CARGO_ENV+=	RUSTUP_TOOLCHAIN=stable
-MAKE_ENV+=	RUSTUP_TOOLCHAIN=stable
-CONFIGURE_ENV+=	RUSTUP_TOOLCHAIN=stable
-
-MAKE_ENV+=	CARGO=${CARGO} RUSTC=${RUSTC}
-CONFIGURE_ENV+=	CARGO=${CARGO} RUSTC=${RUSTC}
-
-WASI_SYSROOT=           /usr/local/share/wasi-sysroot
-
-# ============================================================================
-# MOZILLA BUILD OPTIONS
-# ============================================================================
-MOZ_OPTIONS+=		--with-system-sqlite \
-			--enable-pipewire \
-			--enable-jemalloc \
-			--disable-lto \
-			--without-wasm-sandboxed-libraries \
-			--with-wasi-sysroot=${WASI_SYSROOT} \
-			--enable-application=browser \
-			--enable-official-branding
-
-CONFIGURE_ENV+=         WASI_SYSROOT=${WASI_SYSROOT} 
-
-
-CONFIGURE_ARGS+=	--with-system-sqlite \
-			--enable-pipewire \
-			--disable-lto
-
-# ============================================================================
-# PARALLEL JOBS
-# ============================================================================
-MAKE_JOBS=		2
-
-# ============================================================================
-# INSTALLATION METADATA
-# ============================================================================
-ZEN_ICON=		${PORTNAME}.png
-ZEN_ICON_SRC=		${PREFIX}/lib/${PORTNAME}/browser/chrome/icons/default/default48.png
-
-
+.if exists(${LOCALBASE}/bin/sccache)
+MAKE_ENV+=      RUSTC_WRAPPER=${RUSTC_WRAPPER} \
+                SCCACHE_DIR=${SCCACHE_DIR}
+.endif
 
 post-extract:
-	@${RM} -r ${WRKSRC}/third_party/sqlite3 \
-	         ${WRKSRC}/third_party/zstd \
-	         ${WRKSRC}/third_party/dav1d \
-	         ${WRKSRC}/third_party/aom \
-	         ${WRKSRC}/third_party/jpeg-xl \
-	         ${WRKSRC}/third_party/libsrtp \
-	         ${WRKSRC}/third_party/libepoxy
-
-
-
-CONFIGURE_ENV+= PKG_CONFIG_PATH=${LOCALBASE}/libdata/pkgconfig
-CPPFLAGS+=     -I${LOCALBASE}/include
-LDFLAGS+=      -L${LOCALBASE}/lib
-
-
-
+	@if [ -f ${WRKSRC}/media/libcubeb/src/cubeb_alsa.c ]; then \
+		${SED} -i '' '1s/^/#include <stdlib.h>\n/' ${WRKSRC}/media/libcubeb/src/cubeb_alsa.c; \
+	fi
+# Add FreeBSD support to all libwebrtc moz.build files (they only have OpenBSD)
+	@${ECHO} "Adding FreeBSD to libwebrtc moz.build files..."
+	@${FIND} ${WRKSRC}/third_party/libwebrtc -name 'moz.build' \
+		-exec ${SED} -i '' \
+		-e 's|CONFIG\["OS_TARGET"\] == "OpenBSD"|CONFIG["OS_TARGET"] == "OpenBSD" or CONFIG["OS_TARGET"] == "FreeBSD"|g' \
+		{} \;
 
 do-configure:
-
-
-${SETENV} ${CONFIGURE_ENV} ${MAKE_ENV} sh ${FILESDIR}/port_do_configure.sh ${WRKSRC} ${MOZ_OPTIONS} ${CONFIGURE_ARGS}
+	@${ECHO} "ac_add_options --enable-application=browser" > ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --enable-sndio" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --enable-webrtc" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --enable-release" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --enable-jemalloc" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --enable-linker=lld" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --disable-lto" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-ccache" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-icu" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-nspr" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-nss" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-av1" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-libdrm" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-system-pipewire" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --with-wasi-sysroot=${WASI_SYSROOT}" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --disable-tests" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --disable-debug" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "ac_add_options --disable-updater" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "export LDFLAGS=\"-lpthread \$${LDFLAGS}\"" >> ${WRKSRC}/.mozconfig
+	@${ECHO} "export LIBS=\"-lpthread\"" >> ${WRKSRC}/.mozconfig
+	@echo "mk_add_options MOZ_MAKE_FLAGS=\"-j`sysctl -n hw.ncpu`\"" >> ${WRKSRC}/.mozconfig
+	cd ${WRKSRC} && ${SETENV} ${CONFIGURE_ENV} ./mach configure
 
 
 do-build:
-	${SETENV} ${MAKE_ENV} sh ${FILESDIR}/port_do_build.sh ${WRKSRC}
-
-post-patch:
-	@${ECHO_MSG} "===> Applying FreeBSD patches"
-	@for p in ${FILESDIR}/patch-*; do \
-		if [ -f "$$p" ]; then \
-			${ECHO_MSG} "Applying $${p##*/}"; \
-			${PATCH} -d ${WRKSRC} -p0 < $$p || exit 1; \
-		fi; \
-	done
-	@${ECHO_MSG} "===> Running workspace package fixer"
-	@${PYTHON_CMD} ${FILESDIR}/fix_workspace_package.py ${WRKSRC} || ${TRUE}
-	@${ECHO_MSG} "===> Fixing .workspace keys in crate manifests"
-	@${PYTHON_CMD} ${FILESDIR}/fix_workspace_fields.py ${WRKSRC} || ${TRUE}
+	cd ${WRKSRC} && \
+	${SED} -e '/#ifndef/,/#endif/d' \
+		-e 's/@REPLACE_NAME@/vendored-sources/g' \
+		-e 's|@top_srcdir@|${WRKSRC}|g' \
+		-e 's|@VENDORED_DIRECTORY@|third_party/rust|g' \
+		.cargo/config.toml.in > .cargo/config.toml && \
+	${SETENV} ${MAKE_ENV} ./mach build
+OBJDIR=		${WRKSRC}/obj-x86_64-unknown-freebsd15.0
+DISTDIR_BUILD=	${OBJDIR}/dist/bin
 
 do-install:
 	${MKDIR} ${STAGEDIR}${PREFIX}/lib/${PORTNAME}
+# Copy dist/bin, resolving symlinks to real files (-L follows symlinks)
+	cd ${DISTDIR_BUILD} && \
+		${CP} -RLp . ${STAGEDIR}${PREFIX}/lib/${PORTNAME}
+# Remove any remaining dangling symlinks
+	@${FIND} ${STAGEDIR}${PREFIX}/lib/${PORTNAME} -type l ! -exec test -e {} \; -delete 2>/dev/null || true
+# Remove empty directories left over from build tree
+	@${FIND} ${STAGEDIR}${PREFIX}/lib/${PORTNAME} -type d -empty -delete 2>/dev/null || true
+# Fix permissions on executables and shared libraries
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/firefox
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/firefox-bin
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/plugin-container
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/pingsender
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/glxtest
+	${CHMOD} +x ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/vaapitest
+	${FIND} ${STAGEDIR}${PREFIX}/lib/${PORTNAME} -name '*.so' -exec ${CHMOD} +x {} \;
+# Create wrapper script
 	${MKDIR} ${STAGEDIR}${PREFIX}/bin
-	cd ${WRKSRC}/obj-*/dist/bin && \
-		${FIND} . -type d -exec ${MKDIR} ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/{} \; && \
-		${FIND} . -type f -exec ${INSTALL_DATA} {} ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/{} \; && \
-		${FIND} . -type f -perm +111 -exec ${INSTALL_PROGRAM} {} ${STAGEDIR}${PREFIX}/lib/${PORTNAME}/{} \;
-	${ECHO_CMD} '#!/bin/sh' > ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
-	${ECHO_CMD} 'exec ${PREFIX}/lib/${PORTNAME}/zen-bin "$$@"' >> ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
+	@${ECHO} '#!/bin/sh' > ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
+	@${ECHO} 'export LD_LIBRARY_PATH=${PREFIX}/lib/${PORTNAME}' >> ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
+	@${ECHO} 'exec ${PREFIX}/lib/${PORTNAME}/firefox "$$@"' >> ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
 	${CHMOD} +x ${STAGEDIR}${PREFIX}/bin/${PORTNAME}
-
-post-install:
-	${MKDIR} ${STAGEDIR}${PREFIX}/share/pixmaps
-	${LN} -sf ${ZEN_ICON_SRC} ${STAGEDIR}${PREFIX}/share/pixmaps/${ZEN_ICON}
-	${MKDIR} ${STAGEDIR}${PREFIX}/share/applications
-	${INSTALL_DATA} ${WRKDIR}/zen.desktop ${STAGEDIR}${PREFIX}/share/applications 2>/dev/null || true
 
 .include <bsd.port.mk>

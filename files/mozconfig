@@ -1,0 +1,29 @@
+# FreeBSD Zen Browser mozconfig
+# This file ensures configuration options are properly applied
+
+ac_add_options --enable-application=browser
+ac_add_options --enable-sndio
+ac_add_options --enable-webrtc
+ac_add_options --enable-release
+ac_add_options --enable-jemalloc
+ac_add_options --enable-linker=lld
+
+# System libraries
+ac_add_options --with-system-icu
+ac_add_options --with-system-nspr
+ac_add_options --with-system-nss
+ac_add_options --with-system-av1
+ac_add_options --with-system-libdrm
+ac_add_options --with-system-pipewire
+
+# Disable features that may cause issues
+ac_add_options --disable-tests
+ac_add_options --disable-debug
+ac_add_options --disable-updater
+
+# FreeBSD-specific: ensure pthread linking
+export LDFLAGS="-lpthread ${LDFLAGS}"
+export LIBS="-lpthread"
+
+# Optimize build
+mk_add_options MOZ_MAKE_FLAGS="-j${MAKE_JOBS_NUMBER}"

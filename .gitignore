@@ -1,11 +1,21 @@
-# CodeQL artifacts
-_codeql_*
+# Build tree (huge, contains sources + objects)
+work/
 
 # Build artifacts
-work/
 *.core
 *.o
 *.so
 
 # FreeBSD ports artifacts
 .makesum
+
+# Temporary/generated files
+*.log
+pkg-plist.new
+make_build_*.log
+
+# CodeQL artifacts
+_codeql_*
+
+# Disabled configs
+.cargo/
